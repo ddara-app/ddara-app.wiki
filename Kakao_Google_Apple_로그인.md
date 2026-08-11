@@ -1,4 +1,4 @@
-## 1. OAuth2.0 이란?
+## 1. OAuth2.0 이란?   
 웹 또는 앱을 사용하다보면 소셜 로그인으로 대체하여 서비스에 가입하는 경우를 많이 보았다.   
 이처럼 내가 사용하는 소셜 계정을 통해 간편하게 타서비스에 가입 및 로그인하여 서비스를 이용하게 해주는 것이 OAuth2.0 프로토콜이다.
 
@@ -36,7 +36,8 @@ kakao{NATIVE_APP_KEY}://oauth?code=…
 ```
 악성 앱에서 가로챈 스킴에선 인가 코드는 얻을 수 있지만 code_verifier를 모르기 때문에 해당 인가 코드로 토큰을 획득할 수 없게 된다.
 
-## 3. 소셜 로그인의 SDK에서는 어떻게 PKCE를 처리할까?
+## 3. 소셜 로그인의 SDK에서는 어떻게 PKCE를 처리할까?   
+
 ### Kakao
 ``` dart
 Future<OAuthToken> loginWithKakaoTalk({
@@ -93,5 +94,4 @@ Apple 로그인의 경우 리다이렉트 URL을 사용하지 않기 때문에 P
 3. 앱은 Firebase에 id_token과 함께 원본 nonce를 넘기고, Firebase가 원본을 해시해 토큰 속 값과 대조한다
 
 공격자가 이전의 id_token을 탈취해도 원본 nonce를 모르기 때문에 대조에 실패하고 거부된다.
-
 

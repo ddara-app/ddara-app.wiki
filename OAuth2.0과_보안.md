@@ -17,7 +17,7 @@ kakao{NATIVE_APP_KEY}://oauth?code=…
 이러한 위험을 방지하기 위해 나온 것이 PKCE이다.
 
 ### 방법
-<img width="80%" alt="pkce_diagram" src="https://github.com/user-attachments/assets/52a4a52a-1d0d-465c-86d1-9cafe0458125" />
+<img width="100%" alt="pkce_diagram" src="https://github.com/user-attachments/assets/52a4a52a-1d0d-465c-86d1-9cafe0458125" />
 
 ```
 1) 인가 요청 직전

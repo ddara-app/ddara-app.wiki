@@ -122,9 +122,7 @@ Future<String?> _runRecover() async {
   try {
     final login = await this.login(socialToken, social);
     // 정상 세션이 아니면(신규가입 필요/토큰 없음) 복구 실패로 처리.
-    if (login.isNewUser ||
-        login.accessToken == null ||
-        login.refreshToken == null) {
+    if (login.isNewUser || login.accessToken == null || login.refreshToken == null) {
       return null;
     }
 
@@ -140,5 +138,55 @@ Future<String?> _runRecover() async {
 }
 ```
 
+## 4. Race Condition
+네트워크 호출에 따른 Interceptor 작업이기 때문에 동시에 여러 네트워크가 호출 되는 경우 동시에 여러 작업이 수행되면서 상태 값이 이상하게 바뀔 수 있다.
 
+### 401 Error가 동시에 도착하는 경우
+``` dart
+/// 동시에 여러 곳에서 복구를 요청해도 한 번만 수행하기 위한 단일 비행 잠금.
+Completer<String?>? _recovering;
 
+@override
+Future<String?> recoverSession() {
+  final recovering = _recovering;
+  if (recovering != null) return recovering.future;
+
+  final completer = Completer<String?>();
+  _recovering = completer;
+
+  _runRecover()
+      .then(completer.complete)
+      .catchError(completer.completeError)
+      .whenComplete(() => _recovering = null);
+
+  return completer.future;
+}
+```
+진행 중인 복구가 있으면 같은 Future 를 그대로 돌려준다. 그래서 복구는 한 번만 실행되고, 대기하던 요청들은 동일한 결과(새 토큰 / null / 예외)를 함께 받아 각자 재시도한다.
+| 반환 | 의미 | 호출부 동작 |
+| --- | --- | --- |
+| `String` (새 AccessToken) | 복구 성공 | 원요청 재시도 / 로그인 상태 유지 |
+| `null` | **복구 불가 확정** (만료) | 강제 로그아웃 → 로그인 화면 |
+| 예외 throw | 일시 오류 (네트워크·5xx) | 아무것도 안 함, 로그인 상태 유지 |
+
+### 강제 로그아웃
+만약 RefreshToken과 소셜 토큰으로도 복구가 안된 경우 로그인 페이지로 이동해야 한다. 이때, 동시에 여러 강제 로그아웃이 발생하는 경우 로그인 페이지로의 이동이 수차례 이루어질 수 있다.
+
+``` dart
+Future<void> handleSessionExpired({
+  required FlutterSecureStorage storage,
+  required void Function() markLoggedOut,
+  required void Function() goToLogin,
+}) async {
+  final hasToken = await storage.read(key: StorageKey.accessToken) != null;
+  if (!hasToken) return;
+
+  await storage.delete(key: StorageKey.accessToken);
+  await storage.delete(key: StorageKey.refreshToken);
+  await storage.delete(key: StorageKey.socialLoginType);
+
+  markLoggedOut();
+  goToLogin();
+}
+```
+토큰이 이미 비어 있으면 즉시 반환하여 동시 401 이 각각 로그아웃을 호출해도 화면 이동은 한 번만 일어나게 한다.

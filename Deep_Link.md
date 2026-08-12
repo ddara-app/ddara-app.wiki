@@ -27,5 +27,38 @@
 App Link와 Universal Link는 커스텀 스킴과는 다르게 웹 주소를 딥링크로 사용한다.
 
 #### App Link
+App Link는 딥링크를 https://ddara.app/ 이런식으로 웹 주소 형식을 갖고 있다.
 
+다만 이 경우에도 여러 앱이 해당 url을 딥링크로 등록해서 중복이 일어날 수도 있지만, 이 경우를 대비하여 다음과 같이 검증한다.
+
+Android App에서는 Manifest에 다음과 같이 선언
+``` xml
+<intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+
+        <data android:scheme="https" />
+        <data android:host="myshop.com" />
+        <data android:host="www.myshop.com" />
+        <data android:pathPrefix="/product" />
+        <data android:pathPrefix="/event" />
+</intent-filter>
+```
+
+그리고 웹 서버에서는 https://myshop.com/.well-known/assetlinks.json 파일에 "이 도메인은 이 앱(패키지명 + 앱 서명 인증서의 SHA-256 지문)을 신뢰한다"고 선언
+``` json
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.mycompany.myshop",
+    "sha256_cert_fingerprints": ["AB:CD:12:..."]
+  }
+}]
+```
+
+해당 과정으로 검증 및 대조하고, 통과되면 앱이 자동으로 열리게 된다.
+
+#### Universal Link
 

@@ -46,7 +46,12 @@ Android App에서는 Manifest에 다음과 같이 선언
 </intent-filter>
 ```
 
-그리고 웹 서버에서는 https://myshop.com/.well-known/assetlinks.json 파일에 "이 도메인은 이 앱(패키지명 + 앱 서명 인증서의 SHA-256 지문)을 신뢰한다"고 선언
+그리고 웹 서버에서는
+```
+https://myshop.com/.well-known/assetlinks.json 
+```
+파일에 "이 도메인은 이 앱(패키지명 + 앱 서명 인증서의 SHA-256 지문)을 신뢰한다"고 선언
+
 ``` json
 [{
   "relation": ["delegate_permission/common.handle_all_urls"],

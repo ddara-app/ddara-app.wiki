@@ -22,11 +22,11 @@
 
 그래서 Android의 경우에는 같은 스킴을 가진 앱이 여러 개 있다면 어떤 앱을 열지 선택할 수 있지만, IOS에는 이러한 기능이 없기 때문에 어떤 앱이 열릴지 모르는 문제가 있다.
 
-### 3. App Link & Universal Link
+### 2. App Link & Universal Link
 이러한 문제를 해결하기 위해 Android는 App Link를 Ios는 Universal Link를 출시하였다.
 App Link와 Universal Link는 커스텀 스킴과는 다르게 웹 주소를 딥링크로 사용한다.
 
-#### App Link
+### 2-1. App Link
 App Link는 딥링크를 https://ddara.app/ 이런식으로 웹 주소 형식을 갖고 있다.
 
 다만 이 경우에도 여러 앱이 해당 url을 딥링크로 등록해서 중복이 일어날 수도 있지만, 이 경우를 대비하여 다음과 같이 검증한다.
@@ -65,5 +65,46 @@ https://myshop.com/.well-known/assetlinks.json
 
 해당 과정으로 검증 및 대조하고, 통과되면 앱이 자동으로 열리게 된다.
 
-#### Universal Link
+### 2-2. Universal Link
+Universal Link는 iOS에서 App Link와 같은 역할을 하는 방식으로, 딥링크가 https://ddara.app/ 같은 웹 주소 형식을 갖고 있다.
 
+마찬가지로 아무 앱이나 해당 도메인을 가로채지 못하도록 앱과 웹 서버 양쪽에서 서로를 선언하여 검증한다.
+
+iOS 앱에서는 Xcode의 Signing & Capabilities → Associated Domains에 다음과 같이 선언
+```
+applinks:myshop.com
+applinks:www.myshop.com
+```
+이 선언은 entitlement라서 코드 서명에 포함되므로, 다른 앱이 흉내 낼 수 없다.
+
+그리고 웹 서버에서는
+```
+https://myshop.com/.well-known/apple-app-site-association
+```
+파일(AASA)에 "이 도메인의 링크는 이 앱(팀 ID + 번들 ID)이 처리해도 된다"고 선언
+
+``` json
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["ABCDE12345.com.mycompany.myshop"],
+        "components": [
+          { "/": "/product/*", "comment": "상품 상세" },
+          { "/": "/event/*", "comment": "이벤트 페이지" },
+          { "/": "/admin/*", "exclude": true, "comment": "관리자 페이지는 앱으로 열지 않음" }
+        ]
+      }
+    ]
+  }
+}
+```
+해당 과정으로 검증 및 대조하고, 통과되면 링크 탭 시 앱이 자동으로 열리게 된다.
+
+단, App Link와 달리 검증 시점에 기기가 직접 AASA 파일을 가져오는 게 아니라 애플 CDN이 대신 가져와 앱 설치/업데이트 시점에 기기로 배포한다. 
+
+그래서 AASA 파일을 수정해도 반영까지 시간이 걸릴 수 있다.
+
+또한 Safari 주소창에 직접 입력하거나 같은 도메인 내에서 이동할 때는 앱이 열리지 않고, 카톡·인스타 등 인앱 브라우저에서는 동작하지 않는 경우가 많다는 세부 규칙이 있다.
+
+앱에서는 열린 링크를 NSUserActivity의 webpageURL로 전달받아 파싱 후 라우팅한다.
